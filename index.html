@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mattermost Calls — Technical Learning System</title>
+<style>
+:root {
+  --bg: #0d1117; --bg2: #161b22; --bg3: #21262d; --bg4: #2d333b;
+  --border: #30363d; --border2: #444c56;
+  --text: #e6edf3; --text2: #8b949e; --text3: #6e7681;
+  --blue: #388bfd; --blue2: #1f6feb; --blue-bg: #0d2f6e;
+  --green: #3fb950; --green-bg: #0d3a1a;
+  --yellow: #d29922; --yellow-bg: #2e2005;
+  --red: #f85149; --red-bg: #3d0e0a;
+  --purple: #a371f7; --purple-bg: #2a1f5a;
+  --teal: #39d4c4; --teal-bg: #0a2e2b;
+  --orange: #f0883e; --orange-bg: #341a00;
+  --accent: #388bfd;
+  --radius: 8px; --radius2: 12px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.5);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;font-size:14px;line-height:1.6;display:flex;min-height:100vh}
+
+/* ── SIDEBAR ── */
+#sidebar{width:240px;min-width:240px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;overflow-y:auto;z-index:100}
+#sidebar-header{padding:16px;border-bottom:1px solid var(--border)}
+#sidebar-header h1{font-size:13px;font-weight:700;color:var(--text);letter-spacing:.5px;text-transform:uppercase}
+#sidebar-header p{font-size:11px;color:var(--text3);margin-top:2px}
+.nav-section{padding:8px 0}
+.nav-section-label{padding:6px 16px 4px;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px}
+.nav-item{display:flex;align-items:center;gap:8px;padding:6px 16px;cursor:pointer;color:var(--text2);font-size:13px;transition:all .15s;border-left:2px solid transparent}
+.nav-item:hover{color:var(--text);background:var(--bg3)}
+.nav-item.active{color:var(--blue);background:var(--blue-bg);border-left-color:var(--blue)}
+.nav-item .icon{width:16px;text-align:center;flex-shrink:0}
+#depth-switcher{margin:auto 16px 16px;padding:6px;background:var(--bg3);border-radius:var(--radius);border:1px solid var(--border)}
+#depth-switcher label{display:block;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+.depth-btn{width:100%;padding:5px 8px;background:transparent;border:none;color:var(--text2);font-size:12px;text-align:left;cursor:pointer;border-radius:4px;transition:all .15s}
+.depth-btn:hover{background:var(--bg4);color:var(--text)}
+.depth-btn.active{background:var(--blue-bg);color:var(--blue);font-weight:600}
+
+/* ── MAIN ── */
+#main{margin-left:240px;flex:1;min-height:100vh}
+.section{display:none;min-height:100vh}
+.section.active{display:block}
+.section-inner{max-width:1200px;margin:0 auto;padding:32px 40px}
+
+/* ── PAGE HEADER ── */
+.page-header{margin-bottom:32px}
+.page-header h2{font-size:24px;font-weight:700;color:var(--text)}
+.page-header p{color:var(--text2);margin-top:6px;max-width:700px;font-size:14px}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;margin-left:8px}
+.badge-enterprise{background:var(--purple-bg);color:var(--purple)}
+.badge-pro{background:var(--blue-bg);color:var(--blue)}
+.badge-all{background:var(--green-bg);color:var(--green)}
+.badge-exp{background:var(--orange-bg);color:var(--orange)}
+
+/* ── CARDS ── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:20px}
+.card-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px}
+.card-body{color:var(--text2);font-size:13px;line-height:1.6}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+
+/* ── COMPONENT NODES ── */
+.component-node{background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--radius2);padding:16px;cursor:pointer;transition:all .2s;position:relative}
+.component-node:hover{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-bg);transform:translateY(-1px)}
+.component-node.selected{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-bg)}
+.component-node .node-icon{font-size:24px;margin-bottom:8px}
+.component-node .node-name{font-size:13px;font-weight:700;color:var(--text)}
+.component-node .node-role{font-size:11px;color:var(--text3);margin-top:2px}
+.component-node .node-badge{position:absolute;top:10px;right:10px;padding:2px 6px;border-radius:10px;font-size:10px;font-weight:700}
+.required{background:var(--green-bg);color:var(--green)}
+.optional{background:var(--yellow-bg);color:var(--yellow)}
+
+/* ── DETAIL PANEL ── */
+#detail-panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:24px;margin-top:24px;display:none}
+#detail-panel.visible{display:block}
+#detail-panel h3{font-size:16px;font-weight:700;color:var(--text);margin-bottom:4px}
+#detail-panel .dp-subtitle{color:var(--text2);font-size:13px;margin-bottom:20px}
+.dp-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.dp-field{padding:12px 14px;background:var(--bg3);border-radius:var(--radius);border:1px solid var(--border)}
+.dp-field-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+.dp-field-value{font-size:13px;color:var(--text)}
+.dp-field.full{grid-column:1/-1}
+.dp-field.warning .dp-field-value{color:var(--yellow)}
+.dp-field.info .dp-field-value{color:var(--blue)}
+.dp-field.danger .dp-field-value{color:var(--red)}
+.dp-field.success .dp-field-value{color:var(--green)}
+.confidence-bar{display:flex;gap:4px;margin-top:6px}
+.confidence-pip{width:20px;height:4px;border-radius:2px;background:var(--bg4)}
+.confidence-pip.filled.high{background:var(--green)}
+.confidence-pip.filled.med{background:var(--yellow)}
+.confidence-pip.filled.low{background:var(--red)}
+
+/* ── FLOW SIMULATOR ── */
+.flow-controls{display:flex;align-items:center;gap:12px;margin-bottom:24px;padding:16px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2)}
+.flow-btn{padding:7px 16px;border-radius:var(--radius);border:none;cursor:pointer;font-size:13px;font-weight:600;transition:all .15s}
+.flow-btn.primary{background:var(--blue2);color:#fff}
+.flow-btn.primary:hover{background:var(--blue)}
+.flow-btn.secondary{background:var(--bg3);color:var(--text2);border:1px solid var(--border)}
+.flow-btn.secondary:hover{color:var(--text);border-color:var(--border2)}
+.flow-btn:disabled{opacity:.4;cursor:not-allowed}
+.step-counter{color:var(--text2);font-size:13px;margin-left:auto}
+.flow-mode-btns{display:flex;gap:8px;margin-bottom:16px}
+.flow-mode-btn{padding:5px 14px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg3);color:var(--text2);cursor:pointer;font-size:12px;transition:all .15s}
+.flow-mode-btn.active{background:var(--blue-bg);color:var(--blue);border-color:var(--blue2)}
+.flow-steps{display:flex;flex-direction:column;gap:0}
+.flow-step{display:flex;gap:0;opacity:.35;transition:all .3s}
+.flow-step.active{opacity:1}
+.flow-step.done{opacity:.6}
+.step-line{display:flex;flex-direction:column;align-items:center;width:40px;flex-shrink:0}
+.step-dot{width:12px;height:12px;border-radius:50%;background:var(--border2);border:2px solid var(--bg2);flex-shrink:0;margin-top:4px;transition:all .3s}
+.flow-step.active .step-dot{background:var(--blue);box-shadow:0 0 0 4px var(--blue-bg)}
+.flow-step.done .step-dot{background:var(--green)}
+.step-connector{flex:1;width:2px;background:var(--border);margin-top:2px}
+.flow-step:last-child .step-connector{display:none}
+.step-content{padding:4px 0 24px 16px;flex:1}
+.step-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px}
+.step-body{font-size:13px;color:var(--text2);line-height:1.6}
+.step-components{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.step-tag{padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}
+.tag-plugin{background:var(--blue-bg);color:var(--blue)}
+.tag-client{background:var(--purple-bg);color:var(--purple)}
+.tag-rtcd{background:var(--teal-bg);color:var(--teal)}
+.tag-offloader{background:var(--orange-bg);color:var(--orange)}
+.tag-server{background:var(--bg4);color:var(--text2)}
+.tag-db{background:var(--green-bg);color:var(--green)}
+.step-state{margin-top:8px;padding:8px 12px;background:var(--bg3);border-radius:var(--radius);border-left:3px solid var(--blue);font-size:12px;color:var(--text2)}
+
+/* ── DEPLOYMENT EXPLORER ── */
+.deploy-tabs{display:flex;gap:8px;margin-bottom:24px}
+.deploy-tab{padding:8px 20px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg3);color:var(--text2);cursor:pointer;font-size:13px;font-weight:600;transition:all .15s}
+.deploy-tab.active{background:var(--blue-bg);color:var(--blue);border-color:var(--blue2)}
+.deploy-panel{display:none}
+.deploy-panel.active{display:block}
+.topology{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:24px;position:relative;min-height:320px;overflow:hidden}
+.topo-row{display:flex;align-items:center;justify-content:center;gap:16px;margin:12px 0}
+.topo-node{background:var(--bg3);border:1.5px solid var(--border2);border-radius:var(--radius);padding:10px 16px;text-align:center;min-width:110px}
+.topo-node .tn-icon{font-size:20px;margin-bottom:2px}
+.topo-node .tn-name{font-size:12px;font-weight:700;color:var(--text)}
+.topo-node .tn-port{font-size:10px;color:var(--text3);font-family:monospace;margin-top:2px}
+.topo-node.highlight{border-color:var(--blue);background:var(--blue-bg)}
+.topo-node.highlight .tn-name{color:var(--blue)}
+.topo-arrow{color:var(--text3);font-size:18px;flex-shrink:0}
+.topo-arrow.labeled{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--text3)}
+.topo-arrow.labeled span{font-size:10px;font-family:monospace;white-space:nowrap}
+
+/* ── CONFIG EXPLORER ── */
+.config-search{width:100%;padding:10px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:13px;margin-bottom:16px;outline:none}
+.config-search:focus{border-color:var(--blue)}
+.config-cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.config-cat{padding:4px 12px;border-radius:20px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);cursor:pointer;font-size:12px;transition:all .15s}
+.config-cat.active{background:var(--blue-bg);color:var(--blue);border-color:var(--blue2)}
+.config-table{width:100%;border-collapse:collapse;margin-top:8px}
+.config-table th{text-align:left;padding:8px 12px;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid var(--border);background:var(--bg2);position:sticky;top:0}
+.config-table td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top;font-size:13px}
+.config-table tr:hover td{background:var(--bg3)}
+.config-table tr.hidden{display:none}
+.config-key{font-family:monospace;font-size:12px;color:var(--blue)}
+.config-env{font-family:monospace;font-size:11px;color:var(--teal)}
+.config-scope{padding:2px 6px;border-radius:10px;font-size:10px;font-weight:700}
+.scope-general{background:var(--bg4);color:var(--text2)}
+.scope-rtcd{background:var(--teal-bg);color:var(--teal)}
+.scope-integrated{background:var(--green-bg);color:var(--green)}
+.scope-ice{background:var(--purple-bg);color:var(--purple)}
+.scope-recording{background:var(--orange-bg);color:var(--orange)}
+.scope-env{background:var(--blue-bg);color:var(--blue)}
+.config-row-detail{display:none;background:var(--bg3)}
+.config-row-detail td{padding:12px;border-bottom:1px solid var(--border)}
+.config-row-detail.visible{display:table-row}
+.config-expand{cursor:pointer;color:var(--text3);font-size:11px;user-select:none}
+.config-expand:hover{color:var(--text)}
+
+/* ── METRICS ── */
+.metric-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:16px}
+.metric-endpoint{font-family:monospace;font-size:12px;color:var(--blue);background:var(--bg3);padding:8px 12px;border-radius:var(--radius);border:1px solid var(--border);margin:8px 0;display:block}
+.metric-list{list-style:none;display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.metric-list li{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--text2)}
+.metric-list li::before{content:"◆";color:var(--blue);font-size:8px;margin-top:4px;flex-shrink:0}
+
+/* ── TROUBLESHOOTING ── */
+.ts-symptom{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:16px;cursor:pointer;margin-bottom:8px;transition:all .2s}
+.ts-symptom:hover{border-color:var(--border2)}
+.ts-symptom.open{border-color:var(--yellow);background:var(--bg3)}
+.ts-symptom-title{font-size:13px;font-weight:700;color:var(--text);display:flex;justify-content:space-between}
+.ts-symptom-body{display:none;margin-top:12px}
+.ts-symptom.open .ts-symptom-body{display:block}
+.ts-cause{padding:10px 14px;background:var(--bg3);border-radius:var(--radius);margin-bottom:8px;border-left:3px solid var(--yellow)}
+.ts-cause-title{font-size:12px;font-weight:700;color:var(--yellow);margin-bottom:4px}
+.ts-cause-body{font-size:12px;color:var(--text2)}
+.ts-command{font-family:monospace;font-size:11px;background:var(--bg);color:var(--teal);padding:6px 10px;border-radius:4px;display:block;margin-top:6px;border:1px solid var(--border)}
+.ts-components{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+
+/* ── KNOWLEDGE MATRIX ── */
+.km-table{width:100%;border-collapse:collapse}
+.km-table th{text-align:left;padding:8px 12px;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border)}
+.km-table td{padding:9px 12px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:top}
+.km-high{color:var(--green)}
+.km-med{color:var(--yellow)}
+.km-low{color:var(--red)}
+.km-none{color:var(--text3)}
+
+/* ── DEPTH MODE VISIBILITY ── */
+.depth-beginner{display:none}
+.depth-intermediate{display:none}
+.depth-advanced{display:none}
+body.mode-beginner .depth-beginner{display:block}
+body.mode-intermediate .depth-beginner{display:block}
+body.mode-intermediate .depth-intermediate{display:block}
+body.mode-advanced .depth-beginner{display:block}
+body.mode-advanced .depth-intermediate{display:block}
+body.mode-advanced .depth-advanced{display:block}
+.mode-label{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:10px;font-size:11px;font-weight:700;margin-bottom:12px}
+.mode-label.beginner{background:var(--green-bg);color:var(--green)}
+.mode-label.intermediate{background:var(--blue-bg);color:var(--blue)}
+.mode-label.advanced{background:var(--purple-bg);color:var(--purple)}
+
+/* ── HOME ── */
+.home-hero{background:linear-gradient(135deg,var(--bg2) 0%,var(--bg3) 100%);border:1px solid var(--border);border-radius:var(--radius2);padding:32px;margin-bottom:28px}
+.home-hero h2{font-size:28px;font-weight:800;color:var(--text);margin-bottom:8px}
+.home-hero p{color:var(--text2);font-size:15px;max-width:680px;line-height:1.7}
+.home-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.home-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:20px;cursor:pointer;transition:all .2s}
+.home-card:hover{border-color:var(--blue);transform:translateY(-2px);box-shadow:var(--shadow)}
+.home-card .hc-icon{font-size:28px;margin-bottom:10px}
+.home-card .hc-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px}
+.home-card .hc-desc{font-size:12px;color:var(--text2);line-height:1.5}
+.audience-pills{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.audience-pill{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid var(--border)}
+
+/* ── UTIL ── */
+.divider{border:none;border-top:1px solid var(--border);margin:24px 0}
+code{font-family:monospace;font-size:12px;background:var(--bg3);padding:2px 6px;border-radius:4px;color:var(--teal);border:1px solid var(--border)}
+.tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+table.ports{width:100%;border-collapse:collapse;margin-top:12px}
+table.ports th{text-align:left;padding:7px 10px;font-size:11px;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);background:var(--bg2)}
+table.ports td{padding:8px 10px;border-bottom:1px solid var(--border);font-size:13px;font-family:monospace}
+table.ports td:first-child{color:var(--teal)}
+table.ports td:nth-child(2){color:var(--text3);font-family:inherit;font-size:12px}
+.info-box{padding:12px 16px;border-radius:var(--radius);border:1px solid;margin:12px 0;font-size:13px}
+.info-box.note{border-color:var(--blue2);background:var(--blue-bg);color:var(--blue)}
+.info-box.warn{border-color:var(--yellow);background:var(--yellow-bg);color:var(--yellow)}
+.info-box.danger{border-color:var(--red);background:var(--red-bg);color:var(--red)}
+.info-box.success{border-color:var(--green);background:var(--green-bg);color:var(--green)}
+</style>
+</head>
+<body class="mode-intermediate">
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div id="sidebar-header">
+    <h1>Mattermost Calls</h1>
+    <p>Technical Learning System</p>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-label">Start Here</div>
+    <div class="nav-item active" onclick="show('home')"><span class="icon">⌂</span>Home</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-label">Architecture</div>
+    <div class="nav-item" onclick="show('arch')"><span class="icon">◈</span>Architecture Map</div>
+    <div class="nav-item" onclick="show('flow')"><span class="icon">▶</span>Runtime Flow</div>
+    <div class="nav-item" onclick="show('deploy')"><span class="icon">⬡</span>Deployments</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-label">Reference</div>
+    <div class="nav-item" onclick="show('config')"><span class="icon">⚙</span>Configuration</div>
+    <div class="nav-item" onclick="show('ops')"><span class="icon">◎</span>Operations</div>
+    <div class="nav-item" onclick="show('ts')"><span class="icon">⚠</span>Troubleshooting</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-label">Meta</div>
+    <div class="nav-item" onclick="show('gaps')"><span class="icon">◻</span>Knowledge Map</div>
+  </div>
+  <div id="depth-switcher">
+    <label>Learning Depth</label>
+    <button class="depth-btn" onclick="setDepth('beginner')">◯ Beginner</button>
+    <button class="depth-btn active" onclick="setDepth('intermediate')">◎ Intermediate</button>
+    <button class="depth-btn" onclick="setDepth('advanced')">● Advanced</button>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main id="main">
+
+<!-- ═══════════════════════════════════════════════════ HOME -->
+<section id="sec-home" class="section active">
+<div class="section-inner">
+  <div class="home-cards">
+    <div class="home-card" onclick="show('arch')">
+      <div class="hc-icon">◈</div>
+      <div class="hc-title">Architecture Map</div>
+      <div class="hc-desc">Click any component to explore its role, interfaces, and operational relevance in full depth.</div>
+    </div>
+    <div class="home-card" onclick="show('flow')">
+      <div class="hc-icon">▶</div>
+      <div class="hc-title">Runtime Flow Simulator</div>
+      <div class="hc-desc">Step through a live call lifecycle — join, signaling, media, recording, leave — for each deployment mode.</div>
+    </div>
+    <div class="home-card" onclick="show('deploy')">
+      <div class="hc-icon">⬡</div>
+      <div class="hc-title">Deployment Explorer</div>
+      <div class="hc-desc">Visualize Integrated, RTCD, Kubernetes, and Air-gapped topologies with component relationships and constraints.</div>
+    </div>
+    <div class="home-card" onclick="show('config')">
+      <div class="hc-icon">⚙</div>
+      <div class="hc-title">Config Explorer</div>
+      <div class="hc-desc">Every documented setting, its scope, default, operational impact, and interaction with other settings.</div>
+    </div>
+    <div class="home-card" onclick="show('ops')">
+      <div class="hc-icon">◎</div>
+      <div class="hc-title">Operations &amp; Monitoring</div>
+      <div class="hc-desc">Prometheus endpoints, metric categories, Grafana dashboard, and system tuning parameters.</div>
+    </div>
+    <div class="home-card" onclick="show('ts')">
+      <div class="hc-icon">⚠</div>
+      <div class="hc-title">Troubleshooting</div>
+      <div class="hc-desc">Symptom-driven diagnostic paths using documented diagnostic commands and log sources.</div>
+    </div>
+  </div>
+
+  <div class="depth-beginner">
+    <div class="mode-label beginner">◯ Beginner</div>
+    <div class="card">
+      <div class="card-title">What is Mattermost Calls?</div>
+      <div class="card-body">Mattermost Calls is a plugin that adds audio calling and screen sharing directly into Mattermost channels. Users click a call button in any channel, and a WebRTC-based call starts. The plugin handles who is in the call, who can start/end it, and routes audio/video between participants. For small teams, everything runs inside the Mattermost server. For larger deployments, a separate service called RTCD handles the media traffic.</div>
+    </div>
+  </div>
+
+  <div class="depth-intermediate" style="margin-top:12px">
+    <div class="mode-label intermediate">◎ Intermediate</div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Two Media Backends</div>
+        <div class="card-body">The plugin selects its media backend at activation time. If <code>RTCDServiceURL</code> is configured and the license allows it, RTCD mode is used — otherwise the embedded RTC server runs inside the plugin process. This is mutually exclusive: you cannot run both simultaneously.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">License Tiers</div>
+        <div class="card-body">
+          <strong style="color:var(--green)">All plans:</strong> 1:1 calls<br>
+          <strong style="color:var(--blue)">Professional+:</strong> Group calls (up to 50), host controls<br>
+          <strong style="color:var(--purple)">Enterprise+:</strong> RTCD, recordings, transcriptions<br>
+          <strong style="color:var(--teal)">Env override:</strong> <code>MM_CALLS_GROUP_CALLS_ALLOWED</code>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="depth-advanced" style="margin-top:12px">
+    <div class="mode-label advanced">● Advanced</div>
+    <div class="card">
+      <div class="card-title">Three-Plane Architecture</div>
+      <div class="card-body">
+        <strong style="color:var(--blue)">Control plane</strong> — Calls plugin (signaling, auth, state machine, DB persistence, WS event bus)<br>
+        <strong style="color:var(--teal)">Media plane</strong> — Integrated RTC server OR external RTCD (WebRTC SFU, DTLS/SRTP, ICE/TURN)<br>
+        <strong style="color:var(--orange)">Recording/transcription plane</strong> — Calls offloader (job orchestration, Docker/K8s runners for recorder and transcriber bots)
+        <div class="info-box note" style="margin-top:10px">The control plane always lives in the plugin. The media and recording planes are swappable/optional. A call can exist without the recording plane active.</div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+</main>
+
+<!-- ═══════════════════════════════════════════════════ ARCHITECTURE MAP -->
+<section id="sec-arch" class="section">
+<div class="section-inner">
+  <div class="page-header">
+    <h2>Architecture Map</h2>
+    <p>Click any component node to open its detail panel. Every field is source-verified.</p>
+  </div>
+
+  <div class="depth-beginner">
+    <div class="mode-label beginner">◯ Beginner</div>
+    <div class="info-box note">Think of Calls as three layers: a <strong>control layer</strong> (the plugin — manages who is in a call), a <strong>media layer</strong> (moves audio/video), and an optional <strong>recording layer</strong> (saves calls to files). Click any box below to learn more.</div>
+  </div>
+
+  <!-- Component Grid -->
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px">
+    <div class="component-node" onclick="showComponent('server')">
+      <span class="node-badge required">Required</span>
+      <div class="node-icon">🖥️</div>
+      <div class="node-name">Mattermost Server</div>
+      <div class="node-role">Plugin gateway &amp; auth mediator</div>
+    </div>
+    <div class="component-node" onclick="showComponent('plugin')">
+      <span class="node-badge required">Required</span>
+      <div class="node-icon">🔌</div>
+      <div class="node-name">Calls Plugin</div>
+      <div class="node-role">Control plane — signaling, state, auth</div>
+    </div>
+    <div class="component-node" onclick="showComponent('client')">
+      <span class="node-badge required">Required</span>
+      <div class="node-icon">💻</div>
+      <div class="node-name">Browser / Desktop Client</div>
+      <div class="node-role">WebRTC participant endpoint</div>
+    </div>
+    <div class="component-node" onclick="showComponent('integrated')">
+      <span class="node-badge optional">Optional</span>
+      <div class="node-icon">📡</div>
+      <div class="node-name">Integrated RTC Server</div>
+      <div class="node-role">Embedded media backend (default mode)</div>
+    </div>
+    <div class="component-node" onclick="showComponent('rtcd')">
+      <span class="node-badge optional">Optional</span>
+      <div class="node-icon">⚡</div>
+      <div class="node-name">RTCD Service</div>
+      <div class="node-role">External media backend (Enterprise)</div>
+    </div>
+    <div class="component-node" onclick="showComponent('offloader')">
+      <span class="node-badge optional">Optional</span>
+      <div class="node-icon">🎙️</div>
+      <div class="node-name">Calls Offloader</div>
+      <div class="node-role">Recordings, transcriptions, live captions</div>
+    </div>
+  </div>
+
+  <div class="depth-intermediate" style="margin-top:16px">
+    <div class="mode-label intermediate">◎ Intermediate — Connection Map</div>
+    <div class="card" style="font-size:13px;color:var(--text2);line-height:2">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <span style="color:var(--text)">Client</span>
+        <span style="color:var(--text3)">─ WS/HTTP (443) ─→</span>
+        <span style="color:var(--text)">Mattermost Server</span>
+        <span style="color:var(--text3)">─ Plugin route ─→</span>
+        <span style="color:var(--text)">Calls Plugin</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <span style="color:var(--text)">Calls Plugin</span>
+        <span style="color:var(--text3)">─ HTTP (8045) ─→</span>
+        <span style="color:var(--text)">RTCD Service</span>
+        <span style="color:var(--text3)">[RTCD mode only]</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <span style="color:var(--text)">Client</span>
+        <span style="color:var(--text3)">─ UDP/TCP (8443) ─→</span>
+        <span style="color:var(--text)">Integrated RTC / RTCD</span>
+        <span style="color:var(--text3)">[media]</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <span style="color:var(--text)">Calls Plugin</span>
+        <span style="color:var(--text3)">─ HTTP (4545) ─→</span>
+        <span style="color:var(--text)">Calls Offloader</span>
+        <span style="color:var(--text3)">[recording/transcription jobs]</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="depth-advanced" style="margin-top:16px">
+    <div class="mode-label advanced">● Advanced — Internal Architecture</div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Backend selection — exact activation logic</div>
+        <div class="card-body">In <code>server/activate.go → OnActivate</code>:<br><br>
+          <code style="display:block;white-space:pre;line-height:1.8">if cfg.getRTCDURL() != "" AND license allows RTCD
+  → initialize RTCD manager (server/rtcd.go)
+  → activation FAILS if manager init fails
+else
+  → start embedded RTC server (integrated mode)</code>
+          <br>These two paths are <strong>mutually exclusive</strong> — you cannot run both simultaneously in one plugin instance.
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Persistence schema (DB tables)</div>
+        <div class="card-body">
+          <code>calls_channels</code> — per-channel calls config/state<br>
+          <code>calls</code> — one row per active/historical call<br>
+          <code>calls_sessions</code> — one row per participant session within a call<br>
+          <code>calls_jobs</code> — recording/transcription job state<br><br>
+          Migrations in <code>server/db/migrations/postgres/</code>. Call is created implicitly on first join — no explicit "create call" API call required.
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">WS event naming convention</div>
+        <div class="card-body">
+          Mattermost prefixes all plugin WS events: <code>custom_&lt;pluginid&gt;_&lt;event&gt;</code><br><br>
+          Examples:<br>
+          <code>custom_com.mattermost.calls_call_start</code><br>
+          <code>custom_com.mattermost.calls_user_joined</code><br>
+          <code>custom_com.mattermost.calls_call_state</code><br>
+          <code>custom_com.mattermost.calls_signal</code><br><br>
+          Webapp registers handlers for these in <code>webapp/src/index.tsx</code>. Event dispatch in <code>actions/websocket_actions.ts</code>.
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Cluster synchronization</div>
+        <div class="card-body">
+          <code>server/plugin.go</code> — cluster event publishing and handling<br>
+          <code>server/cluster/</code> — distributed mutex implementation<br><br>
+          Cluster events coordinate call state across Mattermost HA nodes. The distributed mutex prevents race conditions on shared call/session state when multiple Mattermost nodes handle concurrent requests for the same call.
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Session lifecycle — code paths</div>
+        <div class="card-body">
+          <strong>Join:</strong> <code>addUserSession()</code> in <code>server/session.go</code><br>
+          Creates call if none exists → persists to DB → emits WS events<br><br>
+          <strong>Leave:</strong> <code>removeUserSession() / removeSession()</code> in <code>server/session.go</code><br>
+          Removes session from DB → reassigns host if leaver was host<br><br>
+          <strong>End call:</strong> <code>POST /calls/{call_id}/host/end</code> (current) or deprecated <code>POST /calls/{call_id}/end</code><br>
+          Requires host role or <code>PermissionManageSystem</code>.
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Authorization enforcement layers</div>
+        <div class="card-body">
+          <strong>HTTP routes</strong> (<code>server/api_router.go</code>):<br>
+          — Most routes: <code>Mattermost-User-Id</code> header required (injected by server post-auth)<br>
+          — Public routes: <code>/version</code>, <code>/metrics</code>, <code>/standalone/*</code><br><br>
+          <strong>Channel actions:</strong> <code>PermissionReadChannel</code> + <code>PermissionCreatePost</code><br>
+          <strong>Admin routes:</strong> <code>PermissionManageSystem</code><br>
+          <strong>Recording start:</strong> host role + <code>EnableRecordings</code> config + Enterprise license — all three required simultaneously
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">RTCD manager internals</div>
+        <div class="card-body">
+          Implemented in <code>server/rtcd.go</code>:<br><br>
+          1. Resolves <code>RTCDServiceURL</code> hostname via DNS → gets all A records<br>
+          2. Creates one RTCD client per resolved IP<br>
+          3. <code>hostsChecker</code> goroutine periodically re-resolves DNS and updates the host set (handles scale-out/scale-in)<br>
+          4. <code>GetHostForNewCall()</code> — selects host with lowest current CPU load<br>
+          5. Version gate enforced against <code>plugin.json props.min_rtcd_version</code>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Offloader job dispatch</div>
+        <div class="card-body">
+          Implemented in <code>server/job_service.go</code><br>
+          Recording API: <code>server/recording_api.go</code><br>
+          Transcription API: <code>server/transcription_api.go</code><br><br>
+          Flow: plugin HTTP → offloader <code>POST /jobs</code> on port 4545 → offloader spawns Docker/K8s job container → bot connects to Mattermost → bot joins call as silent participant<br><br>
+          Both recording and transcription bots have a <strong>1-minute join timeout</strong>. Version gate enforced against <code>props.min_offloader_version</code>.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail Panel -->
+  <div id="detail-panel">
+    <h3 id="dp-name">Component</h3>
+    <div class="dp-subtitle" id="dp-subtitle"></div>
+    <div class="dp-grid" id="dp-body"></div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════ RUNTIME FLOW -->
+<section id="sec-flow" class="section">
+<div class="section-inner">
+  <div class="page-header">
+    <h2>Runtime Flow Simulator</h2>
+    <p>Step through the call lifecycle. Switch between Integrated and RTCD deployment modes.</p>
+  </div>
+  <div class="flow-mode-btns">
+    <button class="flow-mode-btn active" onclick="setFlowMode('integrated')">Integrated Mode</button>
+    <button class="flow-mode-btn" onclick="setFlowMode('rtcd')">RTCD Mode</button>
+    <button class="flow-mode-btn" onclick="setFlowMode('recording')">+ Recording</button>
+  </div>
+  <div class="flow-controls">
+    <button class="flow-btn secondary" onclick="flowPrev()" id="btn-prev" disabled>← Prev</button>
+    <button class="flow-btn primary" onclick="flowNext()" id="btn-next">Next →</button>
+    <button class="flow-btn secondary" onclick="flowReset()">↺ Reset</button>
+    <span class="step-counter" id="step-counter">Step 1 of 9</span>
+  </div>
+  <div class="flow-steps" id="flow-steps"></div>
+</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════ DEPLOYMENTS -->
+<section id="sec-deploy" class="section">
+<div class="section-inner">
+  <div class="page-header">
+    <h2>Deployment Topology Explorer</h2>
+    <p>Select a deployment model to see its topology, requirements, scaling characteristics, and constraints.</p>
+  </div>
+  <div class="deploy-tabs">
+    <button class="deploy-tab active" onclick="showDeploy('integrated')">Integrated</button>
+    <button class="deploy-tab" onclick="showDeploy('rtcd')">RTCD (HA)</button>
+    <button class="deploy-tab" onclick="showDeploy('k8s')">Kubernetes</button>
+    <button class="deploy-tab" onclick="showDeploy('airgap')">Air-Gapped</button>
+  </div>
+
+  <!-- INTEGRATED -->
+  <div class="deploy-panel active" id="dp-integrated">
+    <div class="topology">
+      <div class="topo-row">
+        <div class="topo-node"><div class="tn-icon">💻</div><div class="tn-name">Client</div><div class="tn-port">Browser / Desktop</div></div>
+        <div class="topo-arrow labeled">→<span>WS+HTTP 443</span></div>
+        <div class="topo-node highlight"><div class="tn-icon">🖥️</div><div class="tn-name">Mattermost Server</div><div class="tn-port">+ Calls Plugin + RTC</div></div>
+        <div class="topo-arrow labeled">←→<span>UDP/TCP 8443</span></div>
+        <div class="topo-node"><div class="tn-icon">💻</div><div class="tn-name">Client</div><div class="tn-port">Browser / Desktop</div></div>
+      </div>
+      <div style="text-align:center;color:var(--text3);font-size:12px;margin-top:12px">All components run on a single host. Calls plugin embeds the RTC server in-process.</div>
+    </div>
+    <div class="grid-2" style="margin-top:16px">
+      <div class="card"><div class="card-title">When to use</div><div class="card-body">Evaluation, small teams, single-instance deployments without enterprise license. The integrated SFU is suitable for evaluation; RTCD is recommended for production.</div></div>
+      <div class="card"><div class="card-title">Activation</div><div class="card-body">Triggered automatically when <code>RTCDServiceURL</code> is empty or RTCD is not allowed by license. Plugin selects this backend during <code>OnActivate</code>.</div></div>
+      <div class="card"><div class="card-title">Ports required</div><div class="card-body">
+        <table class="ports"><tr><th>Port</th><th>Purpose</th></tr>
+        <tr><td>80, 443/TCP</td><td>HTTP/WebSocket clients → server</td></tr>
+        <tr><td>8443/UDP+TCP</td><td>RTC media (clients ↔ integrated RTC)</td></tr>
+        <tr><td>3478/UDP out</td><td>STUN (public IP discovery)</td></tr>
+        </table>
+      </div></div>
+      <div class="card"><div class="card-title">Constraints</div><div class="card-body">
+        <div class="info-box warn">Max 50 participants per call. Media processing competes with Mattermost server resources. No horizontal media scaling.</div>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- RTCD -->
+  <div class="deploy-panel" id="dp-rtcd">
+    <div class="topology">
+      <div class="topo-row">
+        <div class="topo-node"><div class="tn-icon">💻</div><div class="tn-name">Client</div></div>
+        <div class="topo-arrow labeled">→<span>443/TCP WS</span></div>
+        <div class="topo-node"><div class="tn-icon">🖥️</div><div class="tn-name">Mattermost</div><div class="tn-port">+ Calls Plugin</div></div>
+        <div class="topo-arrow labeled">→<span>8045/TCP</span></div>
+        <div class="topo-node highlight"><div class="tn-icon">⚡</div><div class="tn-name">RTCD</div><div class="tn-port">:8045 API :8443 RTC</div></div>
+      </div>
+      <div class="topo-row">
+        <div class="topo-node"><div class="tn-icon">💻</div><div class="tn-name">Client</div></div>
+        <div class="topo-arrow labeled">←→<span>8443/UDP+TCP</span></div>
+        <div style="width:100px"></div>
+        <div class="topo-arrow" style="opacity:0">→</div>
+        <div class="topo-node highlight"><div class="tn-icon">⚡</div><div class="tn-name">RTCD</div><div class="tn-port">media endpoint</div></div>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-top:16px">
+      <div class="card"><div class="card-title">License requirement</div><div class="card-body"><span class="badge badge-enterprise">Enterprise</span> or Enterprise Advanced. RTCD mode is blocked without enterprise+ license.</div></div>
+      <div class="card"><div class="card-title">Horizontal scaling</div><div class="card-body">Deploy multiple RTCD instances with unique IPs. Configure DNS with multiple A records pointing to the same hostname. Mattermost resolves DNS, creates one client per host, and selects the instance with the lowest CPU load for each new call. <strong>A single call cannot span multiple RTCD servers.</strong></div></div>
+      <div class="card"><div class="card-title">Ports required</div><div class="card-body">
+        <table class="ports"><tr><th>Port</th><th>Purpose</th></tr>
+        <tr><td>80, 443/TCP</td><td>Clients → Mattermost</td></tr>
+        <tr><td>8045/TCP</td><td>Mattermost → RTCD API (internal)</td></tr>
+        <tr><td>8443/UDP+TCP</td><td>Clients ↔ RTCD media</td></tr>
+        <tr><td>3478/UDP out</td><td>STUN (RTCD IP discovery)</td></tr>
+        </table>
+      </div></div>
+      <div class="card"><div class="card-title">Auth &amp; credentials</div><div class="card-body">RTCD URL includes client credentials: <code>http://clientID:authKey@rtcd.local</code>. <code>RTCD_API_SECURITY_ALLOWSELFREGISTRATION</code> defaults to <code>false</code> — enabling it allows anyone reaching port 8045 to register.</div></div>
+      <div class="card"><div class="card-title">Version gate</div><div class="card-body">Plugin enforces <code>min_rtcd_version</code> from <code>plugin.json</code>. Activation fails if RTCD version is incompatible.</div></div>
+      <div class="card"><div class="card-title">Failure behavior</div><div class="card-body">If RTCD manager init fails, plugin activation fails. At runtime, call start fails when no RTCD host is available (all instances unavailable or overloaded).</div></div>
+    </div>
+  </div>
+
+  <!-- KUBERNETES -->
+  <div class="deploy-panel" id="dp-k8s">
+    <div class="topology">
+      <div class="topo-row">
+        <div class="topo-node"><div class="tn-icon">💻</div><div class="tn-name">Client</div></div>
+        <div class="topo-arrow">→</div>
+        <div class="topo-node"><div class="tn-icon">☸️</div><div class="tn-name">Mattermost Pod</div><div class="tn-port">Operator-managed</div></div>
+        <div class="topo-arrow labeled">→<span>8045/TCP</span></div>
+        <div class="topo-node highlight"><div class="tn-icon">⚡</div><div class="tn-name">RTCD Pod</div><div class="tn-port">1 pod per node</div></div>
+      </div>
+      <div class="topo-row" style="font-size:12px;color:var(--text3)">
+        ↑ Direct UDP/TCP 8443 (not via ingress)
+      </div>
+    </div>
+    <div class="grid-2" style="margin-top:16px">
+      <div class="card"><div class="card-title">Critical constraint</div><div class="card-body"><div class="info-box danger">Each <code>rtcd</code> process must live in a dedicated Kubernetes node. Routing through a standard ingress is <strong>not recommended</strong>. One external IP per <code>rtcd</code> instance is the general recommendation.</div></div></div>
+      <div class="card"><div class="card-title">Helm charts</div><div class="card-body">
+        RTCD: <code>mattermost/mattermost-rtcd</code><br>
+        Offloader: <code>mattermost/mattermost-calls-offloader</code><br>
+        Repo: <code>helm.mattermost.com</code>
+      </div></div>
+      <div class="card"><div class="card-title">DNS-based discovery</div><div class="card-body">DNS A records must be set for all RTCD pods. Health checks should ensure only healthy pods are returned by DNS. Mattermost discovers RTCD instances by resolving the configured hostname — same mechanism as bare-metal scaling.</div></div>
+      <div class="card"><div class="card-title">Support status</div><div class="card-body"><div class="info-box note">RTCD is the <strong>only officially supported approach for Kubernetes deployments</strong>. Integrated mode is not supported on K8s.</div></div></div>
+      <div class="card"><div class="card-title">Offloader on K8s</div><div class="card-body">Calls Offloader Helm chart available. Configure <code>jobs.api_type: kubernetes</code> in offloader config. Offloader spawns job pods for recording/transcription.</div></div>
+      <div class="card"><div class="card-title">Scaling behavior</div><div class="card-body">Calls remain on their assigned RTCD pod for their entire duration. Horizontal scaling adds capacity for new calls — it does not redistribute existing calls. Each call is pinned to one RTCD instance.</div></div>
+    </div>
+  </div>
+
+  <!-- AIR-GAPPED -->
+  <div class="deploy-panel" id="dp-airgap">
+    <div class="topology">
+      <div class="topo-row">
+        <div class="topo-node"><div class="tn-icon">💻</div><div class="tn-name">Client (VPN)</div></div>
+        <div class="topo-arrow labeled">→<span>internal network</span></div>
+        <div class="topo-node highlight"><div class="tn-icon">🖥️</div><div class="tn-name">Mattermost + RTCD</div><div class="tn-port">no public internet</div></div>
+        <div class="topo-arrow labeled">→<span>private registry</span></div>
+        <div class="topo-node"><div class="tn-icon">📦</div><div class="tn-name">Container Registry</div><div class="tn-port">offline images</div></div>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-top:16px">
+      <div class="card"><div class="card-title">STUN replacement</div><div class="card-body">Set <code>ICEHostOverride</code> to the server's known IP. This eliminates STUN dependency entirely — the server advertises its IP directly to clients. STUN carries no user data and is only used for IP discovery.</div></div>
+      <div class="card"><div class="card-title">Offloader air-gap bundle</div><div class="card-body">
+        Phase 1 (internet machine): run <code>setup-airgap-offloader.sh</code> with versions for offloader, recorder, transcriber. Pulls Docker images + binary into a transfer bundle.<br><br>
+        Phase 2: <code>scp</code> bundle to air-gapped host.<br>
+        Phase 3: run <code>deploy-airgap-offloader.sh</code>.
+      </div></div>
+      <div class="card"><div class="card-title">Private network SiteURL</div><div class="card-body">Set env vars on Mattermost server:<br><code>MM_CALLS_RECORDER_SITE_URL</code><br><code>MM_CALLS_TRANSCRIBER_SITE_URL</code><br>These override the SiteURL used by recording/transcription bots so they reach Mattermost over the internal network.</div></div>
+      <div class="card"><div class="card-title">Custom Docker registry</div><div class="card-body">Use <code>MM_CALLS_JOB_SERVICE_IMAGE_REGISTRY</code> (env) or <code>image_registry</code> in offloader config to point to an internal container registry.</div></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════ CONFIGURATION -->
+<section id="sec-config" class="section">
+<div class="section-inner">
+  <div class="page-header">
+    <h2>Configuration Impact Explorer</h2>
+    <p>All documented configuration settings. Click any row to expand full operational impact. Filter by category or search by name.</p>
+  </div>
+  <input class="config-search" id="cfg-search" placeholder="Search setting name, key, or env var…" oninput="filterConfig()">
+  <div class="config-cats">
+    <div class="config-cat active" onclick="filterCat('all',this)">All</div>
+    <div class="config-cat" onclick="filterCat('general',this)">General</div>
+    <div class="config-cat" onclick="filterCat('rtcd',this)">RTCD</div>
+    <div class="config-cat" onclick="filterCat('integrated',this)">Integrated RTC</div>
+    <div class="config-cat" onclick="filterCat('ice',this)">ICE / TURN</div>
+    <div class="config-cat" onclick="filterCat('recording',this)">Recording / Transcription</div>
+    <div class="config-cat" onclick="filterCat('env',this)">Env Vars</div>
+  </div>
+  <div style="overflow-x:auto">
+  <table class="config-table" id="cfg-table">
+    <thead><tr>
+      <th style="width:30px"></th>
+      <th>Key / Env Var</th>
+      <th>Category</th>
+      <th>Purpose</th>
+      <th>Default</th>
+    </tr></thead>
+    <tbody id="cfg-tbody"></tbody>
+  </table>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════ OPERATIONS -->
+<section id="sec-ops" class="section">
+<div class="section-inner">
+  <div class="page-header">
+    <h2>Operations &amp; Monitoring</h2>
+    <p>Source-verified observability, metrics endpoints, and system tuning information.</p>
+  </div>
+  <div class="grid-2">
+    <div class="metric-card">
+      <div class="card-title">Calls Plugin Metrics</div>
+      <code class="metric-endpoint">GET /plugins/com.mattermost.calls/metrics</code>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:8px">Port 8067 · Prometheus format · Namespace: <code>mattermost_plugin_calls</code></div>
+      <ul class="metric-list">
+        <li>Active call sessions and participants</li>
+        <li>WebSocket connections and events</li>
+        <li>Store operation metrics</li>
+        <li>Per-call state tracking</li>
+      </ul>
+    </div>
+    <div class="metric-card">
+      <div class="card-title">RTCD Service Metrics</div>
+      <code class="metric-endpoint">GET /metrics  (port 8045)</code>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:8px">Prometheus format · co-located on API port</div>
+      <ul class="metric-list">
+        <li>CPU time, open file descriptors, memory, virtual memory</li>
+        <li>WebRTC connection states and RTC errors</li>
+        <li>RTP tracks and active sessions</li>
+        <li>WebSocket connections (RTCD ↔ Mattermost) + message counts</li>
+      </ul>
+    </div>
+    <div class="metric-card">
+      <div class="card-title">Grafana Dashboard</div>
+      <div class="card-body" style="margin-top:8px">
+        Official Grafana dashboard ID: <code>23225</code><br><br>
+        Covers RTCD process metrics, WebRTC connection states, session counts, and bandwidth utilization. Reference the <em>Calls Metrics and Monitoring</em> guide for Prometheus scrape configuration targeting both the Mattermost server (calls-plugin) and RTCD service.
+      </div>
+    </div>
+    <div class="metric-card">
+      <div class="card-title">Performance Baselines</div>
+      <div class="card-body" style="margin-top:8px">
+        Documented benchmark data across RTCD instance types (<code>c7i.xlarge</code>, <code>c7i.2xlarge</code>, <code>c7i.4xlarge</code>) covering CPU, memory, and bandwidth at varying participant and unmuted-speaker counts. Review these before setting Kubernetes resource requests and limits.
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+  <h3 style="font-size:15px;font-weight:700;margin-bottom:16px">Plugin Health &amp; Lifecycle</h3>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Health Check Behavior</div>
+      <div class="card-body">The Mattermost server runs a plugin health-check subsystem (controlled by <code>PluginSettings.EnableHealthCheck</code>). Repeated plugin panics transition the plugin state to <code>PluginStateFailedToStayRunning</code> and trigger deactivation. This is a generic platform behavior applied to all plugins including Calls.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Disable without deactivation</div>
+      <div class="card-body"><code>MM_CALLS_DISABLE</code> env var is checked at activation time. Setting it prevents the plugin from activating. The behavior of in-progress calls when the plugin is disabled mid-call is <strong>NOT SPECIFIED IN PROVIDED SOURCES</strong>.</div>
+    </div>
+  </div>
+
+  <hr class="divider">
+  <h3 style="font-size:15px;font-weight:700;margin-bottom:16px">System Tuning (RTCD — High Volume)</h3>
+  <div class="card">
+    <div class="card-body">
+      For high-volume RTCD deployments, add to <code>/etc/sysctl.conf</code>:
+      <pre style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-top:8px;font-size:12px;color:var(--teal);overflow-x:auto">net.core.rmem_max = 16777216
+net.core.wmem_max = 16777216
+net.core.optmem_max = 16777216</pre>
+      Apply with <code>sudo sysctl -p</code>. Also set <code>LimitNOFILE=65536</code> in the systemd service unit.
+    </div>
+  </div>
+
+  <hr class="divider">
+  <h3 style="font-size:15px;font-weight:700;margin-bottom:16px">Recording Storage Requirements</h3>
+  <div class="grid-3">
+    <div class="card" style="text-align:center">
+      <div style="font-size:28px;font-weight:800;color:var(--green)">~0.5 GB/hr</div>
+      <div style="font-size:13px;color:var(--text2);margin-top:4px">Low quality</div>
+      <div style="font-size:11px;color:var(--text3)">~8 MB/min</div>
+    </div>
+    <div class="card" style="text-align:center">
+      <div style="font-size:28px;font-weight:800;color:var(--yellow)">~0.7 GB/hr</div>
+      <div style="font-size:13px;color:var(--text2);margin-top:4px">Medium quality</div>
+      <div style="font-size:11px;color:var(--text3)">~12 MB/min</div>
+    </div>
+    <div class="card" style="text-align:center">
+      <div style="font-size:28px;font-weight:800;color:var(--red)">~1.2 GB/hr</div>
+      <div style="font-size:13px;color:var(--text2);margin-top:4px">High quality</div>
+      <div style="font-size:11px;color:var(--text3)">~20 MB/min</div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <div class="card-body">Audio-only recordings: approximately <strong>1 MB/minute per participant</strong>.</div>
+  </div>
+
+  <hr class="divider">
+  <div class="depth-advanced">
+    <div class="mode-label advanced">● Advanced — Internal Observability</div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Logging</div>
+        <div class="card-body">Structured logging wrappers in <code>server/log.go</code>. RTCD log location is determined by settings in <code>rtcd.toml</code>. For integrated RTCD installations, logs appear within Mattermost server logs. Enable <code>RTCD_LOGGER_CONSOLELEVEL=DEBUG</code> for verbose RTCD output.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Debug endpoints</div>
+        <div class="card-body">Admin-gated pprof endpoints available under <code>/debug/pprof/*</code> in the plugin. Access requires <code>PermissionManageSystem</code>.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Rate limiting</div>
+        <div class="card-body">API per-user rate limiting and session/channel buffering safeguards are present in the plugin codebase. Exact limits are <strong>NOT SPECIFIED IN PROVIDED SOURCES</strong>.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Health/readiness endpoint</div>
+        <div class="card-body"><strong>NOT SPECIFIED IN PROVIDED SOURCES</strong> — no dedicated health or readiness endpoint was found in the plugin codebase review.</div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════ TROUBLESHOOTING -->
+<section id="sec-ts" class="section">
+<div class="section-inner">
+  <div class="page-header">
+    <h2>Troubleshooting Decision System</h2>
+    <p>Click a symptom to expand documented causes, relevant components, and investigation steps. Only source-verified paths included.</p>
+  </div>
+
+  <div class="info-box note">
+    <strong>First-step diagnostic commands (always run these):</strong><br>
+    <code>/call logs</code> — outputs most recent call log from the client<br>
+    <code>/call stats</code> — client call statistics including ICE negotiation and media packet info (best run immediately after a call ends)
+  </div>
+  <div style="margin-top:16px" id="ts-list"></div>
+</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════ KNOWLEDGE MAP -->
+<section id="sec-gaps" class="section">
+<div class="section-inner">
+  <div class="page-header">
+    <h2>Knowledge Confidence Map</h2>
+    <p>Explicit inventory of what is well-defined, partially defined, and not specified in the provided sources. This system teaches nothing it cannot verify.</p>
+  </div>
+  <table class="km-table">
+    <thead><tr><th>Area</th><th>Confidence</th><th>Source</th><th>Notes</th></tr></thead>
+    <tbody id="km-tbody"></tbody>
+  </table>
+</div>
+</section>
+
+<script>
+// ── NAVIGATION ──
+function show(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const sec = document.getElementById('sec-' + id);
+  if (sec) sec.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick') && n.getAttribute('onclick').includes("'" + id + "'")) n.classList.add('active');
+  });
+  window.scrollTo(0, 0);
+}
+
+// ── DEPTH MODE ──
+function setDepth(mode) {
+  document.body.className = 'mode-' + mode;
+  document.querySelectorAll('.depth-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.depth-btn').forEach(b => {
+    if (b.textContent.toLowerCase().includes(mode)) b.classList.add('active');
+  });
+}
+
+// ═══════════════════════════════════════
+// ARCHITECTURE MAP — component data
+// ═══════════════════════════════════════
+const COMPONENTS = {
+  server: {
+    name: 'Mattermost Server',
+    subtitle: 'Plugin gateway, auth mediator, WebSocket relay',
+    fields: [
+      {label:'Role',value:'Hosts the Calls plugin via generic plugin routing. Acts as the secure gateway between clients and plugin HTTP/WS hooks. Does not perform media processing.'},
+      {label:'Plugin Route',value:'/plugins/com.mattermost.calls/... routed via /plugins/{plugin_id} subrouter in channels.go',cls:'info'},
+      {label:'Auth Mediation',value:'Strips inbound Mattermost-User-Id header. Re-injects only after full session + MFA + CSRF validation (plugin_requests.go). Removes access_token from forwarded query params.',cls:'info'},
+      {label:'WebSocket',value:'Plugin publishes custom WS events prefixed custom_com.mattermost.calls_* via PublishWebSocketEvent API. Webapp dispatches matched events.'},
+      {label:'Plugin Lifecycle',value:'Enable/disable via /api/v4/plugins/{id}/enable|disable. Health-check subsystem: repeated panics → PluginStateFailedToStayRunning → deactivation.'},
+      {label:'Prepackaged version',value:'mattermost-plugin-calls-v1.11.1 bundled in server/Makefile'},
+      {label:'Source confidence',value:'HIGH — verified from Mattermost server codebase (MATTERMOST_CALLS_TECHNICAL_REPORT.md)',cls:'success'},
+      {label:'Unknown areas',value:'Mattermost server core internals outside plugin API boundary. Calls-specific server-side behavior beyond plugin routing.',cls:'warning'},
+    ]
+  },
+  plugin: {
+    name: 'Calls Plugin (com.mattermost.calls)',
+    subtitle: 'Control plane — signaling, state machine, authorization, persistence',
+    fields: [
+      {label:'Entry points',value:'server/main.go → plugin.ClientMain | server/activate.go → OnActivate/OnDeactivate | server/api.go → ServeHTTP | server/websocket.go → WebSocketMessageHasBeenPosted'},
+      {label:'Media backend selection',value:'At OnActivate: if RTCDServiceURL != "" AND license allows RTCD → RTCD mode. Otherwise → Integrated RTC mode. Mutually exclusive.',cls:'info'},
+      {label:'State structures',value:'callState in server/state.go. session in server/session.go. Calls created implicitly on join via addUserSession().'},
+      {label:'Persistence',value:'DB tables: calls_channels, calls, calls_sessions, calls_jobs. Migrations under server/db/migrations/postgres/.',cls:'info'},
+      {label:'WS events emitted',value:'call_start, user_joined, call_state on join. signal events relay media backend responses to clients.'},
+      {label:'Auth model',value:'Most routes require Mattermost-User-Id header. Public exceptions: /version, /metrics, /standalone/*. Admin routes enforce PermissionManageSystem. Channel routes enforce PermissionReadChannel + PermissionCreatePost.',cls:'info'},
+      {label:'Cluster sync',value:'Cluster events in server/plugin.go. Distributed mutex in server/cluster/.'},
+      {label:'Rate limiting',value:'Per-user API rate limiting and session/channel buffering safeguards present in codebase. Exact thresholds configurable via MM_CALLS_CONCURRENT_SESSIONS_THRESHOLD.'},
+      {label:'Source confidence',value:'HIGH — verified from plugin codebase (calls-architecture-report.md)',cls:'success'},
+      {label:'Unknown areas',value:'Central feature-flag service framework: NOT FOUND IN CODEBASE.',cls:'warning'},
+    ]
+  },
+  client: {
+    name: 'Browser / Desktop Client',
+    subtitle: 'WebRTC participant — webapp integration point',
+    fields: [
+      {label:'Webapp integration',value:'Plugin ID detected as suitePluginIds.calls = "com.mattermost.calls". Call button rendered via registerCallButtonAction extension point.'},
+      {label:'State reads',value:'Selectors in webapp/channels/src/selectors/calls.ts read reducer namespace plugins-com.mattermost.calls. Keys include callsConfig.EnableRinging, callsConfig.DefaultEnabled, channel overrides, sessions.'},
+      {label:'WS actions sent',value:'join, leave, reconnect, sdp, ice and other signaling actions sent as plugin custom WS actions.'},
+      {label:'WS handlers registered',value:'custom_com.mattermost.calls_* events registered in webapp/src/index.tsx.'},
+      {label:'Diagnostic commands',value:'/call logs — most recent call log. /call stats — ICE negotiation details and media packet info (run immediately after call ends).',cls:'info'},
+      {label:'Log access',value:'Desktop app: View > Developer Tools > Developer Tools for Call Widget. Chrome: More Tools > Developer Tools > Console tab. Set log level to Verbose for debug output.'},
+      {label:'Media encryption',value:'DTLS and SRTP used for all media transport.',cls:'success'},
+      {label:'Source confidence',value:'HIGH for webapp integration points. Media internals (codec pipeline, SRTP specifics): NOT FOUND IN CODEBASE.',cls:'success'},
+    ]
+  },
+  integrated: {
+    name: 'Integrated RTC Server',
+    subtitle: 'Embedded media backend — runs in-process with the plugin',
+    fields: [
+      {label:'Activation',value:'Selected when RTCDServiceURL is empty or license does not allow RTCD. Runs embedded within the plugin process.',cls:'info'},
+      {label:'Default ports',value:'UDP and TCP default 8443. Validated range: [80, 49151].',cls:'info'},
+      {label:'Config keys',value:'UDPServerAddress, TCPServerAddress, UDPServerPort (default 8443), TCPServerPort (default 8443), EnableIPv6'},
+      {label:'Suitability',value:'Suitable for evaluation. RTCD is recommended for production deployments.',cls:'warning'},
+      {label:'Scaling',value:'No horizontal scaling. Media processing shares resources with Mattermost server process. Max 50 participants per call.',cls:'warning'},
+      {label:'ICE behavior',value:'STUN used by default for public IP discovery. ICEHostOverride eliminates STUN dependency — useful for air-gapped or NAT environments.'},
+      {label:'Source confidence',value:'MEDIUM — activation logic verified in codebase; deep RTP/DTLS/SRTP internals NOT FOUND IN CODEBASE.',cls:'warning'},
+    ]
+  },
+  rtcd: {
+    name: 'RTCD Service',
+    subtitle: 'External dedicated RTC daemon — Enterprise media backend',
+    fields: [
+      {label:'License requirement',value:'Enterprise or Enterprise Advanced. Blocked without qualifying license.',cls:'warning'},
+      {label:'Plugin interaction',value:'Plugin creates one RTCD client per resolved host. hostsChecker periodically refreshes the advertised host set via DNS. GetHostForNewCall selects the instance with lowest CPU load.',cls:'info'},
+      {label:'Ports',value:'8045/TCP — API (Mattermost → RTCD, can be internal). 8443/UDP+TCP — RTC media (clients ↔ RTCD, must be externally reachable).',cls:'info'},
+      {label:'Auth',value:'Credentials embedded in RTCD URL: http://clientID:authKey@rtcd.host. RTCD_API_SECURITY_ALLOWSELFREGISTRATION defaults false — enable only if access to port 8045 is controlled.',cls:'warning'},
+      {label:'Horizontal scaling',value:'DNS A records pointing multiple RTCD IPs to one hostname. Single call cannot span multiple RTCD servers. Each call pinned to one instance for full duration.'},
+      {label:'Version gate',value:'Plugin enforces min_rtcd_version from plugin.json props. Incompatible RTCD version blocks activation.',cls:'warning'},
+      {label:'NAT/firewall',value:'Configure ice_host_override explicitly when RTCD is behind NAT or STUN-based discovery is unreliable.',cls:'info'},
+      {label:'TURN config',value:'Configure ice_servers in rtcd.toml. Recommended TURN implementation: coturn.',cls:'info'},
+      {label:'Failure mode',value:'Activation fails if RTCD manager init fails. Runtime call start fails when no healthy host available.',cls:'danger'},
+      {label:'Source confidence',value:'HIGH for config and integration. Low-level media pipeline internals: NOT FOUND IN THIS CODEBASE.',cls:'success'},
+    ]
+  },
+  offloader: {
+    name: 'Calls Offloader',
+    subtitle: 'Recording, transcription, and live captions job orchestrator',
+    fields: [
+      {label:'License requirement',value:'Enterprise or Enterprise Advanced for recordings and transcriptions.',cls:'warning'},
+      {label:'Default port',value:'4545/TCP (http.listen_address default)',cls:'info'},
+      {label:'Job types',value:'Recording, transcription, live captions (live captions: experimental). Job backend: docker or kubernetes (configured via jobs.api_type).'},
+      {label:'Bot join timeout',value:'Recording job bot join timeout: 1 minute. Transcription job bot join timeout: 1 minute.',cls:'info'},
+      {label:'Version gate',value:'Plugin enforces min_offloader_version from plugin.json props.',cls:'warning'},
+      {label:'Storage (recording)',value:'Low: ~0.5 GB/hr (~8 MB/min). Medium: ~0.7 GB/hr (~12 MB/min). High: ~1.2 GB/hr (~20 MB/min). Audio-only: ~1 MB/min/participant.',cls:'info'},
+      {label:'Private network override',value:'MM_CALLS_RECORDER_SITE_URL and MM_CALLS_TRANSCRIBER_SITE_URL env vars allow bots to reach Mattermost over internal network instead of public SiteURL.'},
+      {label:'Air-gapped support',value:'Offline bundle script (setup-airgap-offloader.sh) pulls images + binary for transfer. deploy-airgap-offloader.sh installs on disconnected host.'},
+      {label:'Max concurrent jobs',value:'Configurable via max_concurrent_jobs. Error: "failed to create recording job: max concurrent jobs reached" when limit hit.',cls:'warning'},
+      {label:'Source confidence',value:'HIGH — verified from docs and code analysis.',cls:'success'},
+    ]
+  }
+};
+
+function showComponent(id) {
+  const c = COMPONENTS[id];
+  if (!c) return;
+  document.querySelectorAll('.component-node').forEach(n => n.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+  const panel = document.getElementById('detail-panel');
+  panel.classList.add('visible');
+  document.getElementById('dp-name').textContent = c.name;
+  document.getElementById('dp-subtitle').textContent = c.subtitle;
+  const body = document.getElementById('dp-body');
+  body.innerHTML = c.fields.map(f => `
+    <div class="dp-field ${f.full?'full':''} ${f.cls||''}">
+      <div class="dp-field-label">${f.label}</div>
+      <div class="dp-field-value">${f.value}</div>
+    </div>`).join('');
+  panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+// ═══════════════════════════════════════
+// RUNTIME FLOW SIMULATOR
+// ═══════════════════════════════════════
+const FLOWS = {
+  integrated: [
+    {title:'User clicks Join in webapp', body:'Webapp renders call button via registerCallButtonAction. User action triggers webapp to read channel call state from plugins-com.mattermost.calls reducer.', components:['client','server'], state:'Client initiates join sequence'},
+    {title:'Webapp sends join WS action', body:'Webapp sends plugin custom WebSocket action join to Mattermost server. Server forwards to Calls plugin via WebSocketMessageHasBeenPosted hook.', components:['client','plugin'], state:'WS action: custom_com.mattermost.calls_join in flight'},
+    {title:'Plugin validates session & permissions', body:'Plugin checks Mattermost-User-Id header (injected by server after full session+MFA+CSRF validation). Enforces PermissionReadChannel and PermissionCreatePost on the target channel.', components:['plugin','server'], state:'Auth: session validated, permissions checked'},
+    {title:'Plugin creates call state', body:'addUserSession() called in server/session.go. If no active call exists for channel, one is created. Call and session persisted to DB tables: calls, calls_sessions. callState updated in server/state.go.', components:['plugin'], state:'DB write: calls + calls_sessions rows created'},
+    {title:'Plugin emits call_start, user_joined, call_state', body:'Plugin calls PublishWebSocketEvent for call_start (new call) or user_joined (existing call). All channel participants receive call_state event with current call membership.', components:['plugin','client'], state:'WS broadcast: call state propagated to all channel members'},
+    {title:'WebRTC signaling relayed through plugin', body:'Client sends sdp (offer/answer) and ice (ICE candidates) WS actions. Plugin relays these to the embedded RTC server. RTC server responses come back as signal WS events to the client.', components:['client','plugin'], state:'SDP/ICE exchange: WebRTC negotiation in progress'},
+    {title:'Integrated RTC server handles media', body:'Embedded RTC server (running in-process with plugin) establishes DTLS/SRTP session with client on UDP/TCP 8443. Audio/video/screen share flows through the SFU to other participants.', components:['client'], state:'Media plane: DTLS handshake → SRTP media flowing on 8443'},
+    {title:'Participant leaves', body:'Webapp sends leave WS action. Plugin calls removeUserSession() / removeSession() in server/session.go. DB updated. If the leaving user was host, host is reassigned to another participant.', components:['client','plugin'], state:'DB write: session removed, host reassigned if needed'},
+    {title:'Call ends', body:'Host or system admin calls end endpoint (/calls/{call_id}/host/end or deprecated /calls/{call_id}/end). Plugin cleans up all sessions, updates DB, emits call_end WS event.', components:['plugin'], state:'Call terminated: all sessions cleaned up, WS event broadcast'},
+  ],
+  rtcd: [
+    {title:'User clicks Join in webapp', body:'Same webapp flow as integrated mode. Webapp reads call state from plugin reducer.', components:['client','server'], state:'Client initiates join sequence'},
+    {title:'Webapp sends join WS action', body:'Same as integrated mode. WS action forwarded to plugin via Mattermost server.', components:['client','plugin'], state:'WS action: join forwarded to plugin'},
+    {title:'Plugin validates session & permissions', body:'Same session/MFA/CSRF/permission validation as integrated mode.', components:['plugin','server'], state:'Auth validated'},
+    {title:'Plugin creates call — selects RTCD host', body:'addUserSession() called. Plugin queries available RTCD hosts (resolved via DNS from RTCDServiceURL). GetHostForNewCall selects the instance with lowest CPU load. Call pinned to that host for its entire duration.', components:['plugin','rtcd'], state:'RTCD host selected by lowest CPU load — call pinned to this host'},
+    {title:'Plugin emits call events', body:'Same call_start / user_joined / call_state broadcast as integrated mode.', components:['plugin','client'], state:'WS broadcast: call state to channel members'},
+    {title:'WebRTC signaling relayed to RTCD', body:'Client sdp/ice actions arrive at plugin via WS. Plugin relays signaling to the selected RTCD host over HTTP/WS on port 8045. RTCD responses returned as signal events to clients.', components:['client','plugin','rtcd'], state:'Signaling: plugin bridges client WS ↔ RTCD API (8045)'},
+    {title:'RTCD handles media directly', body:'Clients establish DTLS/SRTP sessions directly with the RTCD host on UDP/TCP 8443. Audio/video/screen sharing flows through RTCD SFU without touching the Mattermost server. RTCD process must have externally reachable IP on 8443.', components:['client','rtcd'], state:'Media plane: clients ↔ RTCD on 8443 (DTLS/SRTP). Mattermost server not in media path.'},
+    {title:'Participant leaves', body:'Same leave/cleanup flow as integrated mode. Session removed from DB, host reassigned.', components:['client','plugin'], state:'Session cleaned up in DB'},
+    {title:'Call ends', body:'Same end-call flow. Plugin terminates call, RTCD session cleaned up, WS broadcast.', components:['plugin','rtcd'], state:'Call terminated on both plugin and RTCD'},
+  ],
+  recording: [
+    {title:'Host initiates recording', body:'Host user calls recording start via plugin HTTP endpoint. Plugin checks: host role required + EnableRecordings config + Enterprise license. All three must be satisfied.', components:['client','plugin'], state:'Authorization: host role + license + config checked'},
+    {title:'Plugin creates recording job', body:'Plugin calls calls-offloader service via JobServiceURL (port 4545). Creates a job entry in calls_jobs DB table. Offloader accepts the job if under max_concurrent_jobs limit.', components:['plugin','offloader'], state:'Job created in calls_jobs DB table'},
+    {title:'Offloader spawns recorder bot', body:'Offloader spawns a Docker container (or K8s pod) running the recorder image. The recorder bot connects to Mattermost as a user and joins the call as a silent participant. Bot has 1 minute to join before timeout.', components:['offloader'], state:'Recorder bot: joining call (1-minute timeout window)'},
+    {title:'Recorder receives media', body:'Recorder bot participates in the WebRTC session. It receives audio/video streams from RTCD or integrated RTC and encodes them to file. Recording stored per RecordingQuality setting.', components:['offloader','rtcd'], state:'Recording in progress: media → encoder → file'},
+    {title:'Recording stopped or call ends', body:'Host calls stop endpoint, or call ends. Recorder bot disconnects. Offloader finalizes the recording file and uploads it to Mattermost as a file attachment in the channel.', components:['plugin','offloader'], state:'File upload: recording artifact posted to channel'},
+    {title:'Transcription job (if enabled)', body:'If EnableTranscriptions is set, a separate transcriber bot is spawned by offloader alongside or after recording. Bot has 1-minute join timeout. Transcription posted as a channel post when complete.', components:['offloader'], state:'Transcription job: parallel or sequential to recording'},
+  ]
+};
+
+let currentFlow = 'integrated';
+let currentStep = 0;
+
+function setFlowMode(mode) {
+  currentFlow = mode;
+  currentStep = 0;
+  document.querySelectorAll('.flow-mode-btn').forEach(b => b.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  renderFlow();
+}
+
+function renderFlow() {
+  const steps = FLOWS[currentFlow];
+  const container = document.getElementById('flow-steps');
+  const tagMap = {client:'tag-client',plugin:'tag-plugin',rtcd:'tag-rtcd',offloader:'tag-offloader',server:'tag-server',db:'tag-db'};
+  const labelMap = {client:'Client',plugin:'Calls Plugin',rtcd:'RTCD',offloader:'Offloader',server:'Mattermost Server',db:'Database'};
+  container.innerHTML = steps.map((s,i) => `
+    <div class="flow-step ${i < currentStep ? 'done' : i === currentStep ? 'active' : ''}" id="fs-${i}">
+      <div class="step-line">
+        <div class="step-dot"></div>
+        <div class="step-connector"></div>
+      </div>
+      <div class="step-content">
+        <div class="step-title">${i+1}. ${s.title}</div>
+        ${i === currentStep ? `
+          <div class="step-body">${s.body}</div>
+          <div class="step-components">${(s.components||[]).map(c=>`<span class="step-tag ${tagMap[c]||''}">${labelMap[c]||c}</span>`).join('')}</div>
+          <div class="step-state">State: ${s.state}</div>
+        ` : ''}
+      </div>
+    </div>`).join('');
+  document.getElementById('step-counter').textContent = `Step ${currentStep+1} of ${steps.length}`;
+  document.getElementById('btn-prev').disabled = currentStep === 0;
+  document.getElementById('btn-next').disabled = currentStep === steps.length - 1;
+}
+
+function flowNext() { if(currentStep < FLOWS[currentFlow].length-1){currentStep++;renderFlow();} }
+function flowPrev() { if(currentStep > 0){currentStep--;renderFlow();} }
+function flowReset() { currentStep = 0; renderFlow(); }
+
+// ═══════════════════════════════════════
+// DEPLOYMENT EXPLORER
+// ═══════════════════════════════════════
+function showDeploy(id) {
+  document.querySelectorAll('.deploy-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.deploy-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('dp-'+id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// ═══════════════════════════════════════
+// CONFIGURATION EXPLORER
+// ═══════════════════════════════════════
+const CONFIG_DATA = [
+  // GENERAL
+  {key:'DefaultEnabled',cat:'general',scope:'General',purpose:'Whether calls are enabled by default for all channels',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Controls whether users see a call button in channels without explicit channel-level override.',env:'',detail:'When disabled, system admin must enable calls per-channel. When enabled, all channels can host calls subject to license limits.'},
+  {key:'MaxCallParticipants',cat:'general',scope:'General',purpose:'Maximum number of concurrent participants allowed in a call',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Hard cap enforced at join time. Participants attempting to join a full call are rejected.',env:'MM_CALLS_MAX_CALL_PARTICIPANTS (also deprecated: MM_CALLS_MAX_PARTICIPANTS)',detail:'Documented max recommended: 50 per call. Env var overrides plugin config value.'},
+  {key:'AllowScreenSharing',cat:'general',scope:'General',purpose:'Toggle screen sharing capability',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'When disabled, screen share button is hidden and screen share WS actions are rejected.',env:'',detail:''},
+  {key:'EnableSimulcast',cat:'general',scope:'General',purpose:'Enable WebRTC simulcast for video quality adaptation',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Allows multiple quality layers to be sent simultaneously, enabling adaptive quality for participants on different bandwidth connections.',env:'',detail:''},
+  {key:'EnableRinging',cat:'general',scope:'General',purpose:'Enable incoming call ringing notifications',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Controls callsConfig.EnableRinging read by webapp selectors. Gates DM call ringing behavior.',env:'',detail:'Read by client selector in webapp/channels/src/selectors/calls.ts.'},
+  {key:'EnableAV1',cat:'general',scope:'General',purpose:'Enable AV1 video codec support',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'AV1 offers better compression than VP8/VP9/H264 at equivalent quality. Requires client and server support.',env:'',detail:''},
+  {key:'EnableDCSignaling',cat:'general',scope:'General',purpose:'Enable WebRTC data channel signaling',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Data channel signaling can reduce latency for signaling messages by using the established DTLS connection rather than WebSocket.',env:'',detail:''},
+  // RTCD
+  {key:'RTCDServiceURL',cat:'rtcd',scope:'RTCD',purpose:'URL of the external RTCD service. Setting this enables RTCD mode.',def:'Empty (integrated mode)',impact:'If set and license allows RTCD, plugin switches from embedded RTC to external RTCD at activation. Format: http://clientID:authKey@rtcd.host:8045',env:'MM_CALLS_RTCD_SERVICE_URL (deprecated: MM_CALLS_RTCD_URL)',detail:'Value must include credentials. DNS hostname resolves to all RTCD instances for horizontal scaling. Plugin creates one client per resolved IP.'},
+  // INTEGRATED
+  {key:'UDPServerAddress',cat:'integrated',scope:'Integrated RTC',purpose:'UDP bind address for integrated RTC server',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Controls which network interface the embedded RTC server listens on for UDP media traffic.',env:'',detail:''},
+  {key:'TCPServerAddress',cat:'integrated',scope:'Integrated RTC',purpose:'TCP bind address for integrated RTC server',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Controls TCP media fallback interface binding.',env:'',detail:''},
+  {key:'UDPServerPort',cat:'integrated',scope:'Integrated RTC',purpose:'UDP port for media (integrated mode)',def:'8443',impact:'Must be externally reachable from clients. Valid range: 80–49151.',env:'',detail:'Default 8443. Clients connect directly to this port for media transport.'},
+  {key:'TCPServerPort',cat:'integrated',scope:'Integrated RTC',purpose:'TCP port for media fallback (integrated mode)',def:'8443',impact:'Used when UDP is blocked. Same range validation [80, 49151].',env:'',detail:''},
+  {key:'EnableIPv6',cat:'integrated',scope:'Integrated RTC',purpose:'Enable IPv6 support for integrated RTC server',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Allows clients on IPv6 networks to connect to the integrated media server.',env:'',detail:''},
+  // ICE
+  {key:'ICEHostOverride',cat:'ice',scope:'ICE / TURN',purpose:'Override the IP address advertised to clients for ICE',def:'Not set — STUN used for discovery',impact:'Eliminates STUN dependency. Required for air-gapped deployments. Set to the server\'s externally reachable IP.',env:'',detail:'When set, the plugin advertises this IP in ICE candidates instead of using STUN to discover public IP.'},
+  {key:'ICEHostPortOverride',cat:'ice',scope:'ICE / TURN',purpose:'Override the port advertised to clients in ICE candidates',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Used when NAT/firewall maps a different external port than the listening port.',env:'',detail:''},
+  {key:'ICEServersConfigs',cat:'ice',scope:'ICE / TURN',purpose:'List of STUN/TURN server configurations for ICE',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Defines STUN/TURN servers clients use for connectivity. A default STUN server is used if not overridden. STUN carries no user data.',env:'',detail:'TURN servers enable media relay for clients behind strict firewalls. Coturn is the documented recommended TURN implementation.'},
+  {key:'TURNStaticAuthSecret',cat:'ice',scope:'ICE / TURN',purpose:'Static secret for TURN credential generation',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Used by /turn-credentials endpoint to generate time-limited TURN credentials. Required for server-side TURN auth.',env:'',detail:''},
+  {key:'TURNCredentialsExpirationMinutes',cat:'ice',scope:'ICE / TURN',purpose:'Lifetime of generated TURN credentials',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Short expiry limits credential reuse risk. Too short may cause credential expiry during long calls.',env:'',detail:''},
+  {key:'ServerSideTURN',cat:'ice',scope:'ICE / TURN',purpose:'Enable server-side TURN relay',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'When enabled, the server itself acts as TURN relay rather than directing clients to an external TURN service.',env:'',detail:''},
+  // RECORDING
+  {key:'EnableRecordings',cat:'recording',scope:'Recording',purpose:'Enable call recording feature',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'When disabled, recording start actions are rejected regardless of license. Requires Enterprise license.',env:'',detail:'Host role also required to start recordings.'},
+  {key:'JobServiceURL',cat:'recording',scope:'Recording',purpose:'URL of the calls-offloader service',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Plugin uses this URL to create recording and transcription jobs. Must be reachable from the Mattermost server.',env:'MM_CALLS_JOB_SERVICE_URL',detail:'Format includes credentials. Version gate enforced against min_offloader_version.'},
+  {key:'MaxRecordingDuration',cat:'recording',scope:'Recording',purpose:'Maximum duration (minutes) for a single recording',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Recording jobs are automatically stopped when this duration is reached.',env:'',detail:''},
+  {key:'RecordingQuality',cat:'recording',scope:'Recording',purpose:'Quality level for recordings (affects storage use)',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Low: ~0.5 GB/hr. Medium: ~0.7 GB/hr. High: ~1.2 GB/hr.',env:'',detail:'Higher quality requires more storage and CPU on the recorder bot container.'},
+  {key:'EnableTranscriptions',cat:'recording',scope:'Transcription',purpose:'Enable call transcription feature',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Spawns transcriber bot via offloader. Requires Enterprise license.',env:'',detail:''},
+  {key:'TranscribeAPI',cat:'recording',scope:'Transcription',purpose:'Transcription API backend (Whisper or Azure Speech)',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Selects local Whisper model processing or Azure Speech cloud API.',env:'',detail:''},
+  {key:'TranscriberModelSize',cat:'recording',scope:'Transcription',purpose:'Whisper model size for transcription',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Larger models: higher accuracy, more CPU/memory. Smaller models: faster, lower resource use.',env:'',detail:''},
+  {key:'TranscriberNumThreads',cat:'recording',scope:'Transcription',purpose:'CPU threads for transcription processing',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Higher thread count increases transcription throughput at cost of CPU.',env:'',detail:''},
+  {key:'TranscribeAPIAzureSpeechKey',cat:'recording',scope:'Transcription',purpose:'Azure Speech Service API key',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Required when TranscribeAPI is set to Azure Speech.',env:'',detail:''},
+  {key:'TranscribeAPIAzureSpeechRegion',cat:'recording',scope:'Transcription',purpose:'Azure Speech Service region',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Must match the region of the Azure Speech resource.',env:'',detail:''},
+  {key:'EnableLiveCaptions',cat:'recording',scope:'Live Captions',purpose:'Enable experimental live captions',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Spawns live captions transcriber via offloader. Experimental feature.',env:'',detail:''},
+  {key:'LiveCaptionsModelSize',cat:'recording',scope:'Live Captions',purpose:'Whisper model size for live captions',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Affects latency and accuracy of real-time captions. Smaller models recommended for lower latency.',env:'',detail:''},
+  {key:'LiveCaptionsNumTranscribers',cat:'recording',scope:'Live Captions',purpose:'Number of parallel transcriber instances for live captions',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'More instances handle more simultaneous audio streams but increase resource use.',env:'',detail:''},
+  {key:'LiveCaptionsNumThreadsPerTranscriber',cat:'recording',scope:'Live Captions',purpose:'CPU threads per live captions transcriber',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Affects per-stream transcription throughput.',env:'',detail:''},
+  {key:'LiveCaptionsLanguage',cat:'recording',scope:'Live Captions',purpose:'Language hint for live captions transcription',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Improves accuracy when call language is known. Incorrect setting degrades accuracy.',env:'',detail:''},
+  // ENV VARS
+  {key:'MM_CALLS_DISABLE',cat:'env',scope:'Env Var',purpose:'Disable the Calls plugin entirely',def:'Not set (plugin enabled)',impact:'Checked at OnActivate. Prevents plugin from starting. Setting this stops all call functionality.',env:'MM_CALLS_DISABLE',detail:'Overrides config. Does not gracefully end in-progress calls — mid-call behavior is NOT SPECIFIED IN PROVIDED SOURCES.'},
+  {key:'MM_CALLS_CONCURRENT_SESSIONS_THRESHOLD',cat:'env',scope:'Env Var',purpose:'Threshold for concurrent sessions warning',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Triggers warnings when concurrent call sessions approach this value. Used for capacity planning alerts.',env:'MM_CALLS_CONCURRENT_SESSIONS_THRESHOLD',detail:''},
+  {key:'MM_CALLS_CONCURRENT_SESSIONS_WARNING_BACKOFF_TIME',cat:'env',scope:'Env Var',purpose:'Backoff time between repeated concurrent sessions warnings',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Prevents log flooding when sessions stay above threshold.',env:'MM_CALLS_CONCURRENT_SESSIONS_WARNING_BACKOFF_TIME',detail:''},
+  {key:'MM_CALLS_RTCD_CLIENT_ID',cat:'env',scope:'Env Var',purpose:'Client ID for RTCD authentication',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Used for RTCD API authentication. Alternative to embedding credentials in RTCDServiceURL.',env:'MM_CALLS_RTCD_CLIENT_ID',detail:''},
+  {key:'MM_CALLS_RTCD_AUTH_KEY',cat:'env',scope:'Env Var',purpose:'Auth key for RTCD authentication',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Paired with MM_CALLS_RTCD_CLIENT_ID for RTCD API auth.',env:'MM_CALLS_RTCD_AUTH_KEY',detail:''},
+  {key:'MM_CLOUD_INSTALLATION_ID',cat:'env',scope:'Env Var',purpose:'Cloud installation identifier',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Used in cloud deployments for RTCD auth context.',env:'MM_CLOUD_INSTALLATION_ID',detail:''},
+  {key:'MM_CALLS_JOB_SERVICE_CLIENT_ID',cat:'env',scope:'Env Var',purpose:'Client ID for calls-offloader authentication',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Auth credential for offloader API.',env:'MM_CALLS_JOB_SERVICE_CLIENT_ID',detail:''},
+  {key:'MM_CALLS_JOB_SERVICE_AUTH_KEY',cat:'env',scope:'Env Var',purpose:'Auth key for calls-offloader',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Paired with MM_CALLS_JOB_SERVICE_CLIENT_ID.',env:'MM_CALLS_JOB_SERVICE_AUTH_KEY',detail:''},
+  {key:'MM_CALLS_JOB_SERVICE_IMAGE_REGISTRY',cat:'env',scope:'Env Var',purpose:'Docker registry for offloader job runner images',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Override to use internal registry (air-gapped deployments or private registries).',env:'MM_CALLS_JOB_SERVICE_IMAGE_REGISTRY',detail:''},
+  {key:'MM_CALLS_RECORDER_SITE_URL',cat:'env',scope:'Env Var',purpose:'SiteURL override for recording bots',def:'Not set — uses Mattermost SiteURL',impact:'Recording bots use this URL to connect to Mattermost. Required in private network / air-gapped deployments where public SiteURL is unreachable.',env:'MM_CALLS_RECORDER_SITE_URL',detail:''},
+  {key:'MM_CALLS_TRANSCRIBER_SITE_URL',cat:'env',scope:'Env Var',purpose:'SiteURL override for transcription bots',def:'Not set — uses Mattermost SiteURL',impact:'Same as MM_CALLS_RECORDER_SITE_URL but for transcriber bots.',env:'MM_CALLS_TRANSCRIBER_SITE_URL',detail:''},
+  {key:'MM_CALLS_GROUP_CALLS_ALLOWED',cat:'env',scope:'Env Var',purpose:'Override to allow group calls without Professional license',def:'NOT SPECIFIED IN PROVIDED SOURCES',impact:'Env-level bypass of the Professional license requirement for group calls.',env:'MM_CALLS_GROUP_CALLS_ALLOWED',detail:''},
+];
+
+let activeCat = 'all';
+function renderConfig() {
+  const search = document.getElementById('cfg-search').value.toLowerCase();
+  const tbody = document.getElementById('cfg-tbody');
+  const scopeColors = {General:'scope-general',RTCD:'scope-rtcd','Integrated RTC':'scope-integrated','ICE / TURN':'scope-ice',Recording:'scope-recording',Transcription:'scope-recording','Live Captions':'scope-recording','Env Var':'scope-env'};
+  tbody.innerHTML = CONFIG_DATA.map((c,i) => {
+    const hidden = (activeCat !== 'all' && c.cat !== activeCat) || (search && !c.key.toLowerCase().includes(search) && !c.env.toLowerCase().includes(search) && !c.purpose.toLowerCase().includes(search));
+    return `
+    <tr class="cfg-row ${hidden?'hidden':''}" onclick="toggleConfigDetail(${i})">
+      <td class="config-expand">▸</td>
+      <td><span class="config-key">${c.key}</span>${c.env?`<br><span class="config-env">${c.env}</span>`:''}</td>
+      <td><span class="config-scope ${scopeColors[c.scope]||'scope-general'}">${c.scope}</span></td>
+      <td style="color:var(--text2)">${c.purpose}</td>
+      <td style="color:var(--text3);font-size:12px">${c.def}</td>
+    </tr>
+    <tr class="config-row-detail" id="crd-${i}">
+      <td colspan="5">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="dp-field"><div class="dp-field-label">Operational Impact</div><div class="dp-field-value">${c.impact||'NOT SPECIFIED IN PROVIDED SOURCES'}</div></div>
+          <div class="dp-field"><div class="dp-field-label">Additional Detail</div><div class="dp-field-value">${c.detail||'NOT SPECIFIED IN PROVIDED SOURCES'}</div></div>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function toggleConfigDetail(i) {
+  const row = document.getElementById('crd-'+i);
+  row.classList.toggle('visible');
+  const rows = document.querySelectorAll('.cfg-row');
+  const expand = rows[i*2] ? rows[i*2].querySelector('.config-expand') : null;
+  if (expand) expand.textContent = row.classList.contains('visible') ? '▾' : '▸';
+}
+
+function filterCat(cat, el) {
+  activeCat = cat;
+  document.querySelectorAll('.config-cat').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderConfig();
+}
+function filterConfig() { renderConfig(); }
+
+// ═══════════════════════════════════════
+// TROUBLESHOOTING
+// ═══════════════════════════════════════
+const TS_DATA = [
+  {
+    symptom: 'Cannot join a call / call button not visible',
+    causes: [
+      {title:'Plugin disabled', body:'Check System Console > Plugin Management. Plugin state may be PluginStateFailedToStayRunning due to repeated panics.', components:['plugin','server'], cmd:''},
+      {title:'License restriction', body:'Group calls require Professional+ license. 1:1 calls available on all plans. Check MM_CALLS_GROUP_CALLS_ALLOWED env var as override.', components:['plugin'], cmd:''},
+      {title:'Channel permissions', body:'Plugin enforces PermissionReadChannel and PermissionCreatePost. User must have both in the target channel.', components:['plugin'], cmd:''},
+      {title:'DefaultEnabled is false', body:'System admin may have disabled calls for the channel or globally via DefaultEnabled config.', components:['plugin'], cmd:''},
+    ]
+  },
+  {
+    symptom: 'Call joins but no audio/video',
+    causes: [
+      {title:'UDP port 8443 blocked', body:'Client cannot reach the media port. Check firewalls/NAT. UDP 8443 must be reachable from clients to the media server (Mattermost for integrated, RTCD for RTCD mode).', components:['client'], cmd:'/call stats — check ICE negotiation state and connection type'},
+      {title:'ICE negotiation failure', body:'ICE errors in client logs are expected during setup (candidates tried and rejected). Complete log sets should be submitted to support for analysis.', components:['client'], cmd:'/call logs\n/call stats'},
+      {title:'TURN server not configured', body:'Clients behind strict firewalls need TURN relay. Configure ICEServersConfigs with TURN server (coturn recommended).', components:['plugin'], cmd:''},
+      {title:'ICEHostOverride misconfigured', body:'If ICEHostOverride is set to an incorrect IP, ICE candidates will be wrong and media will not reach the server.', components:['plugin'], cmd:''},
+    ]
+  },
+  {
+    symptom: 'RTCD mode not activating',
+    causes: [
+      {title:'No Enterprise license', body:'RTCD mode requires Enterprise or Enterprise Advanced license. Plugin falls back to integrated mode without qualifying license.', components:['plugin'], cmd:''},
+      {title:'RTCDServiceURL not set', body:'Empty RTCDServiceURL causes plugin to use integrated mode regardless of license.', components:['plugin'], cmd:''},
+      {title:'RTCD version mismatch', body:'Plugin enforces min_rtcd_version. If RTCD is older than required, activation will fail.', components:['rtcd'], cmd:'curl http://YOUR_RTCD_SERVER:8045/version'},
+      {title:'RTCD manager init failure', body:'If RTCD is unreachable or credentials are wrong at activation time, plugin activation fails entirely.', components:['rtcd'], cmd:'curl http://clientID:authKey@rtcd.host:8045/version'},
+    ]
+  },
+  {
+    symptom: 'Recording fails to start',
+    causes: [
+      {title:'Not host', body:'Only the call host (or system admin) can start recordings. Recording actions require host role.', components:['plugin'], cmd:''},
+      {title:'EnableRecordings not set', body:'Recording feature gate in plugin config must be explicitly enabled.', components:['plugin'], cmd:''},
+      {title:'No Enterprise license', body:'Recordings require Enterprise or Enterprise Advanced license.', components:['plugin'], cmd:''},
+      {title:'Max concurrent jobs reached', body:'Offloader returns "failed to create recording job: max concurrent jobs reached". Increase max_concurrent_jobs in offloader config or check for hung job containers.', components:['offloader'], cmd:'docker ps --format "{{.ID}} {{.Image}}" | grep "calls"\ncurl http://localhost:4545/version'},
+      {title:'Offloader unreachable', body:'JobServiceURL must be reachable from Mattermost server. Check network connectivity and offloader service status.', components:['offloader'], cmd:'curl http://calls-offloader-server:4545/version\nsystemctl status calls-offloader'},
+      {title:'Bot join timeout', body:'Recorder bot has 1 minute to join the call. If the call ends, network issues occur, or Mattermost is unreachable by the bot, the job fails.', components:['offloader'], cmd:'sudo journalctl -u calls-offloader -f'},
+    ]
+  },
+  {
+    symptom: 'RTCD service not receiving UDP media',
+    causes: [
+      {title:'UDP 8443 not reachable', body:'Firewall, security group, or NAT blocking UDP 8443. Test with netcat: stop RTCD, run nc -l -u -p 8443 on server, nc -v -u SERVER 8443 from client.', components:['rtcd'], cmd:'sudo systemctl stop rtcd\nnc -l -u -p 8443'},
+      {title:'ice_host_override needed', body:'Behind NAT, RTCD may advertise wrong IP. Set ice_host_override in rtcd.toml to the externally reachable IP.', components:['rtcd'], cmd:''},
+      {title:'Wrong external IP advertised', body:'STUN-based discovery may fail in complex network topologies. Use ice_host_override as override.', components:['rtcd'], cmd:''},
+    ]
+  },
+  {
+    symptom: 'Plugin repeatedly panics / deactivates',
+    causes: [
+      {title:'Plugin health check triggered', body:'Mattermost platform health-check subsystem detects repeated panics and sets state to PluginStateFailedToStayRunning, then deactivates the plugin.', components:['server','plugin'], cmd:''},
+      {title:'RTCD connection failure at activation', body:'If RTCD is configured but unavailable at plugin activation, the plugin may fail to activate cleanly.', components:['rtcd','plugin'], cmd:''},
+    ]
+  },
+];
+
+function renderTS() {
+  const tagMap = {client:'tag-client',plugin:'tag-plugin',rtcd:'tag-rtcd',offloader:'tag-offloader',server:'tag-server'};
+  const labelMap = {client:'Client',plugin:'Calls Plugin',rtcd:'RTCD',offloader:'Offloader',server:'Mattermost Server'};
+  document.getElementById('ts-list').innerHTML = TS_DATA.map((s,i)=>`
+    <div class="ts-symptom" onclick="toggleTS(${i})" id="ts-${i}">
+      <div class="ts-symptom-title"><span>⚠ ${s.symptom}</span><span style="color:var(--text3);font-size:11px">${s.causes.length} documented cause${s.causes.length>1?'s':''} ▾</span></div>
+      <div class="ts-symptom-body">
+        ${s.causes.map(c=>`
+          <div class="ts-cause">
+            <div class="ts-cause-title">${c.title}</div>
+            <div class="ts-cause-body">${c.body}</div>
+            ${c.cmd?c.cmd.split('\n').map(cmd=>`<code class="ts-command">${cmd}</code>`).join(''):''}
+            <div class="ts-components">${(c.components||[]).map(comp=>`<span class="step-tag ${tagMap[comp]||''}">${labelMap[comp]||comp}</span>`).join('')}</div>
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+function toggleTS(i) {
+  document.getElementById('ts-'+i).classList.toggle('open');
+}
+
+// ═══════════════════════════════════════
+// KNOWLEDGE MAP
+// ═══════════════════════════════════════
+const KM_DATA = [
+  {area:'Plugin architecture (entry points, state, lifecycle)', conf:'high', src:'Plugin codebase analysis', notes:'Activation, state machine, session management, DB schema all verified.'},
+  {area:'HTTP auth mediation (header stripping, session/MFA/CSRF)', conf:'high', src:'Mattermost server codebase', notes:'Fully verified from server source code.'},
+  {area:'WebSocket event model (custom events, webapp integration)', conf:'high', src:'Both codebases', notes:'Event names, prefixes, webapp registration all verified.'},
+  {area:'Port assignments and network topology', conf:'high', src:'Official docs', notes:'80/443, 8443, 8045, 3478, 4545, 8067 all explicitly documented.'},
+  {area:'License tier requirements', conf:'high', src:'Official docs + code', notes:'All/Professional/Enterprise tiers and env override verified.'},
+  {area:'RTCD scaling mechanism (DNS, lowest CPU selection)', conf:'high', src:'Official docs + code', notes:'DNS round-robin, GetHostForNewCall, single-call-per-instance constraint verified.'},
+  {area:'Kubernetes constraints (dedicated node, no ingress)', conf:'high', src:'Official docs', notes:'One rtcd process per node, one external IP per instance, no standard ingress.'},
+  {area:'Recording storage estimates', conf:'high', src:'Official docs', notes:'Low/medium/high GB/hr figures explicitly stated.'},
+  {area:'Bot join timeouts (1 minute)', conf:'high', src:'Plugin codebase', notes:'Both recorder and transcriber bot join timeouts verified at 1 minute.'},
+  {area:'Offloader air-gapped deployment procedure', conf:'high', src:'Official docs', notes:'Bundle script, phases, and env var overrides documented.'},
+  {area:'Configuration key names', conf:'high', src:'Plugin codebase', notes:'All config keys listed in server/configuration.go verified.'},
+  {area:'Env var names', conf:'high', src:'Plugin codebase', notes:'All env vars with deprecated variants verified.'},
+  {area:'Configuration defaults (most settings)', conf:'low', src:'Plugin codebase', notes:'Most defaults NOT SPECIFIED IN PROVIDED SOURCES — only UDPServerPort/TCPServerPort (8443) confirmed.'},
+  {area:'Performance baselines (specific numbers by instance type)', conf:'med', src:'Official docs', notes:'Instance types mentioned (c7i.xlarge, etc.) but exact numbers not reproduced in sources fetched.'},
+  {area:'RTCD internal media pipeline (RTP, codec, SRTP specifics)', conf:'none', src:'Not in sources', notes:'RTCD source code not provided. Marked NOT FOUND IN CODEBASE.'},
+  {area:'Offloader internal scheduler / job runtime details', conf:'none', src:'Not in sources', notes:'Offloader internals not in provided sources.'},
+  {area:'Kubernetes Helm chart complete values', conf:'low', src:'Official docs', notes:'Chart names and repo confirmed; complete values reference NOT in provided sources.'},
+  {area:'Plugin health/readiness endpoint', conf:'none', src:'Plugin codebase', notes:'Explicitly stated NOT FOUND IN CODEBASE in code analysis.'},
+  {area:'Feature flag framework', conf:'none', src:'Plugin codebase', notes:'Central feature-flag service: NOT FOUND IN CODEBASE.'},
+  {area:'In-call behavior on mid-call plugin deactivation', conf:'none', src:'Not in sources', notes:'Explicitly stated NOT FOUND IN CODEBASE — seamless migration behavior unknown.'},
+  {area:'Exact rate limiting thresholds', conf:'low', src:'Plugin codebase', notes:'Rate limiting and buffering exist in code; exact values not specified in provided sources.'},
+  {area:'STUN default server address', conf:'low', src:'Official docs', notes:'Presence of default STUN server mentioned but address not specified in reviewed sources.'},
+];
+
+function renderKM() {
+  const confLabel = {high:'●●● High',med:'●●○ Medium',low:'●○○ Low',none:'○○○ Not Specified'};
+  const confClass = {high:'km-high',med:'km-med',low:'km-low',none:'km-none'};
+  document.getElementById('km-tbody').innerHTML = KM_DATA.map(r=>`
+    <tr>
+      <td>${r.area}</td>
+      <td class="${confClass[r.conf]}">${confLabel[r.conf]}</td>
+      <td style="color:var(--text3);font-size:12px">${r.src}</td>
+      <td style="color:var(--text2);font-size:12px">${r.notes}</td>
+    </tr>`).join('');
+}
+
+// ── INIT ──
+renderFlow();
+renderConfig();
+renderTS();
+renderKM();
+</script>
+</body>
+</html>
